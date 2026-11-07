@@ -14,9 +14,11 @@ import {
   ArrowLeft,
   KeyRound,
   Users,
-  Sparkles
+  Sparkles,
+  Trash2,
+  RotateCcw
 } from 'lucide-react';
-import { getAllFamilies, authenticateFamilyCredentials } from '../../utils/familyStorage';
+import { getAllFamilies, authenticateFamilyCredentials, deleteFamily, resetAllFamilies } from '../../utils/familyStorage';
 
 export default function LoginPage() {
   const [familyNameInput, setFamilyNameInput] = useState('');
@@ -43,6 +45,30 @@ export default function LoginPage() {
     setFamilyNameInput(fam.familyName);
     setMemberName(fam.adminMemberName || 'Primary Caregiver');
     setErrorMessage('');
+  };
+
+  const handleDeleteFamily = (e: React.MouseEvent, famId: string, famName: string) => {
+    e.stopPropagation();
+    if (window.confirm(`Are you sure you want to delete ${famName}? All its medications and records will be removed.`)) {
+      const updated = deleteFamily(famId);
+      setRegisteredFamilies(updated);
+      if (familyNameInput.trim().toLowerCase() === famName.trim().toLowerCase()) {
+        const next = updated[0];
+        setFamilyNameInput(next ? next.familyName : '');
+        setMemberName(next ? next.adminMemberName : '');
+      }
+    }
+  };
+
+  const handleResetAll = () => {
+    if (window.confirm('Reset all family accounts back to default Sharma Family?')) {
+      const reset = resetAllFamilies();
+      setRegisteredFamilies(reset);
+      setFamilyNameInput(reset[0].familyName);
+      setMemberName(reset[0].adminMemberName);
+      setPassword('');
+      setErrorMessage('');
+    }
   };
 
   const handleLogin = (e: React.FormEvent) => {
@@ -172,27 +198,49 @@ export default function LoginPage() {
             </p>
           </div>
 
-          {/* Quick Registered Families Switcher Pills */}
+          {/* Quick Registered Families Switcher Pills with Delete Actions */}
           {registeredFamilies.length > 0 && (
             <div className="mt-4 pt-1">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-[#5B7567] block mb-1.5">
-                Registered Family Accounts ({registeredFamilies.length}):
-              </span>
+              <div className="flex items-center justify-between mb-1.5">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-[#5B7567]">
+                  Registered Family Accounts ({registeredFamilies.length}):
+                </span>
+                {registeredFamilies.length > 1 && (
+                  <button
+                    type="button"
+                    onClick={handleResetAll}
+                    className="text-[10px] font-bold text-rose-600 hover:text-rose-800 flex items-center gap-1 hover:underline transition"
+                    title="Remove all added custom families and reset back to Sharma Family"
+                  >
+                    <RotateCcw className="w-2.5 h-2.5" />
+                    <span>Reset All</span>
+                  </button>
+                )}
+              </div>
               <div className="flex flex-wrap gap-1.5">
                 {registeredFamilies.map(fam => (
-                  <button
+                  <div
                     key={fam.id}
-                    type="button"
                     onClick={() => handleSelectFamilyPreset(fam)}
-                    className={`text-[11px] px-2.5 py-1 rounded-lg border font-semibold transition flex items-center gap-1 ${
+                    className={`group text-[11px] pl-2.5 pr-1.5 py-1 rounded-lg border font-semibold transition flex items-center gap-1.5 cursor-pointer select-none ${
                       familyNameInput === fam.familyName
                         ? 'bg-[#1A3D31] text-white border-[#1A3D31]'
                         : 'bg-[#F2F7F4] hover:bg-[#E3EFE8] text-[#1A3D31] border-[#CFE0D6]'
                     }`}
                   >
-                    <Users className="w-3 h-3" />
-                    <span>{fam.familyName}</span>
-                  </button>
+                    <Users className="w-3 h-3 shrink-0" />
+                    <span className="truncate max-w-[130px]">{fam.familyName}</span>
+                    <button
+                      type="button"
+                      onClick={(e) => handleDeleteFamily(e, fam.id, fam.familyName)}
+                      className={`p-0.5 rounded hover:bg-rose-500 hover:text-white transition ${
+                        familyNameInput === fam.familyName ? 'text-white/60 hover:text-white' : 'text-slate-400 hover:text-rose-600'
+                      }`}
+                      title={`Delete ${fam.familyName}`}
+                    >
+                      <Trash2 className="w-3 h-3" />
+                    </button>
+                  </div>
                 ))}
               </div>
             </div>

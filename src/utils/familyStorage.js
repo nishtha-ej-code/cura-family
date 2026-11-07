@@ -245,3 +245,38 @@ export function updateActiveFamilyData(familyId, updaterFn) {
   families[index] = updatedFamily;
   localStorage.setItem(REGISTRY_KEY, JSON.stringify(families));
 }
+
+/**
+ * Delete a family account from localStorage.
+ */
+export function deleteFamily(familyId) {
+  if (typeof window === 'undefined') return [];
+
+  const families = getAllFamilies();
+  const updated = families.filter(f => f.id !== familyId);
+
+  // If all families were removed, keep the baseline default Sharma Family
+  const finalPool = updated.length > 0 ? updated : [DEFAULT_SHARMA_FAMILY];
+  localStorage.setItem(REGISTRY_KEY, JSON.stringify(finalPool));
+
+  // If the deleted family was active in this session, reset active ID
+  const activeId = sessionStorage.getItem(ACTIVE_FAMILY_ID_KEY);
+  if (activeId === familyId) {
+    sessionStorage.setItem(ACTIVE_FAMILY_ID_KEY, finalPool[0].id);
+    sessionStorage.setItem(ACTIVE_MEMBER_KEY, finalPool[0].adminMemberName || 'Primary Caregiver');
+  }
+
+  return finalPool;
+}
+
+/**
+ * Reset all registered families back to just the default Sharma Family.
+ */
+export function resetAllFamilies() {
+  if (typeof window === 'undefined') return [DEFAULT_SHARMA_FAMILY];
+
+  localStorage.setItem(REGISTRY_KEY, JSON.stringify([DEFAULT_SHARMA_FAMILY]));
+  sessionStorage.removeItem(ACTIVE_FAMILY_ID_KEY);
+  sessionStorage.removeItem(ACTIVE_MEMBER_KEY);
+  return [DEFAULT_SHARMA_FAMILY];
+}
